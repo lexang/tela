@@ -1,0 +1,44 @@
+name: Publish sm_75 Artifact to GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID containing tela-windows-x86_64-cu128-sm75"
+        required: true
+        default: "51782147579"
+      tag:
+        description: "Release tag"
+        required: true
+        default: "v0.5.26-sm75"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download artifact inside GitHub datacenter
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.run_id }}
+          name: tela-windows-x86_64-cu128-sm75
+          path: dist
+
+      - name: Verify files & checksums
+        shell: bash
+        run: |
+          ls -lh dist
+          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: "Tela ${{ inputs.tag }} (Windows x86_64 · CUDA 12.8 · sm_75 Turing)"
+          body: "Unofficial sm_75 (Turing / RTX 20 Series) Windows x86_64 CUDA 12.8 build compiled from sfumato-ai/tela."
+          files: dist/*
